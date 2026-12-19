@@ -7,7 +7,7 @@
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
   <meta name="theme-color" content="#070c18" />
-  <title>NEON KAÇIŞ v2 — 3D (WebP Dokulu)</title>
+  <title>NEON KAÇIŞ v2 — 3D (Bölüm Atlamalı)</title>
   <style>
     :root {
       --cyan: #00f5ff;
@@ -60,6 +60,36 @@
 
     .shield-on { color: var(--emerald); font-weight: 700; }
     .combo-hot { color: var(--amber); }
+
+    /* Üst Bitiş İlerleme Çubuğu */
+    .progress-wrap {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%; transform: translateX(-50%);
+      width: min(260px, 44vw);
+      background: var(--panel);
+      border: 1px solid rgba(0, 255, 170, 0.4);
+      border-radius: 999px;
+      padding: 6px 10px;
+      z-index: 11; pointer-events: none;
+      backdrop-filter: blur(6px);
+      display: none;
+    }
+    .progress-wrap.active { display: block; }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 10px; font-weight: 700; color: rgba(225, 245, 255, 0.92);
+      margin-bottom: 4px; letter-spacing: 0.5px;
+    }
+    .progress-track {
+      width: 100%; height: 6px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.08s linear;
+    }
 
     .hud-right {
       display: flex; flex-direction: column; align-items: flex-end;
@@ -118,7 +148,7 @@
     .overlay.hidden { display: none; }
 
     .card {
-      width: min(440px, 100%); background: rgba(8, 14, 28, 0.84);
+      width: min(440px, 100%); background: rgba(8, 14, 28, 0.86);
       border: 1px solid rgba(0, 245, 255, 0.45); border-radius: 18px;
       padding: 24px 22px; text-align: center;
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -154,6 +184,13 @@
     }
     .primary-btn:active { transform: scale(0.98); }
 
+    .secondary-btn {
+      appearance: none; width: 100%; border: 1px solid rgba(0, 245, 255, 0.4);
+      border-radius: 12px; padding: 11px 16px; margin-top: 10px;
+      font-size: 14px; font-weight: 700; color: #dbe9f8;
+      background: rgba(255, 255, 255, 0.06); cursor: pointer;
+    }
+
     .stat-grid {
       display: grid; grid-template-columns: repeat(2, 1fr);
       gap: 10px; margin: 14px 0 18px;
@@ -178,6 +215,14 @@
       background: #070c18; color: var(--cyan); font-weight: 700;
       letter-spacing: 0.8px; z-index: 30;
     }
+
+    @media (max-width: 640px) {
+      .progress-wrap {
+        top: auto;
+        bottom: max(108px, calc(env(safe-area-inset-bottom) + 96px));
+        width: min(260px, 76vw);
+      }
+    }
   </style>
 
   <script type="importmap">
@@ -194,7 +239,7 @@
   <div class="hud">
     <div class="hud-box">
       <div class="hud-row">
-        <span>SEV <strong id="hudLevel">1</strong></span>
+        <span>BÖLÜM <strong id="hudLevel">1/10</strong></span>
         <span>SKOR <strong id="hudScore">0</strong></span>
         <span id="hudCombo">x1</span>
       </div>
@@ -213,6 +258,17 @@
     </div>
   </div>
 
+  <!-- Bitiş İlerleme Çubuğu -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span id="progressDist">0 / 180 m</span>
+      <span>FİNİŞ</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
   <div class="controls" id="controls">
     <button class="ctrl-btn slide" id="slideBtn" type="button">
       EĞİL
@@ -226,22 +282,24 @@
 
   <div id="loadingBadge">3D sahne ve dokular yükleniyor...</div>
 
+  <!-- Başlangıç -->
   <div class="overlay hidden" id="startOverlay">
     <div class="card">
       <h1 class="title">NEON KAÇIŞ v2</h1>
       <p class="subtitle">
-        Alçak lazerlerden <strong>zıpla</strong>, üst kapılardan <strong>eğil</strong>,
-        yeşil enerji küresi veya 10 kombo ile tek vuruşluk <strong>kalkan</strong> kazan.
+        10 bölümlü neon parkur! Alçak lazerlerden <strong>zıpla</strong>, üst kapılardan
+        <strong>eğil</strong> ve her bölümün sonundaki yeşil <strong>FİNİŞ KAPISINDAN</strong> geç.
       </p>
       <div class="preset-row" id="presetRow">
         <button class="preset-btn" data-preset="low" type="button">Düşük</button>
         <button class="preset-btn selected" data-preset="balanced" type="button">Dengeli</button>
         <button class="preset-btn" data-preset="high" type="button">Yüksek</button>
       </div>
-      <button class="primary-btn" id="startBtn" type="button">BAŞLA</button>
+      <button class="primary-btn" id="startBtn" type="button">BÖLÜM 1'E BAŞLA</button>
     </div>
   </div>
 
+  <!-- Duraklatıldı -->
   <div class="overlay hidden" id="pauseOverlay">
     <div class="card">
       <h2 class="title" style="font-size:24px;">DURAKLATILDI</h2>
@@ -250,16 +308,44 @@
     </div>
   </div>
 
+  <!-- Bölüm Tamamlandı -->
+  <div class="overlay hidden" id="levelClearOverlay">
+    <div class="card" style="border-color: rgba(0,255,170,0.6);">
+      <h2 class="title" style="color:var(--emerald); font-size:26px;" id="clearTitle">BÖLÜM 1 BİTTİ!</h2>
+      <p class="subtitle" id="clearSub">Bitiş kapısından başarıyla geçtin.</p>
+      <div class="stat-grid">
+        <div class="stat-tile"><span>TOPLAM SKOR</span><strong id="clearScore">0</strong></div>
+        <div class="stat-tile"><span>EN İYİ KOMBO</span><strong id="clearCombo">0</strong></div>
+      </div>
+      <button class="primary-btn" id="nextLevelBtn" type="button">SONRAKİ BÖLÜM</button>
+    </div>
+  </div>
+
+  <!-- Oyun Kazanıldı (10/10) -->
+  <div class="overlay hidden" id="victoryOverlay">
+    <div class="card" style="border-color: rgba(255,222,89,0.65);">
+      <h2 class="title" style="color:var(--amber); font-size:26px;">TÜM BÖLÜMLER BİTTİ!</h2>
+      <p class="subtitle">10 bölümün tamamını geçerek şehirden kaçtın.</p>
+      <div class="stat-grid">
+        <div class="stat-tile"><span>FİNAL SKOR</span><strong id="vicScore">0</strong></div>
+        <div class="stat-tile"><span>REKOR</span><strong id="vicBest">0</strong></div>
+      </div>
+      <button class="primary-btn" id="victoryRestartBtn" type="button">BAŞTAN OYNA</button>
+    </div>
+  </div>
+
+  <!-- Bağlantı Koptu -->
   <div class="overlay hidden" id="gameOverOverlay">
     <div class="card">
       <h2 class="title" style="color:var(--magenta); font-size:26px;">BAĞLANTI KOPTU</h2>
       <div class="stat-grid">
         <div class="stat-tile"><span>SKOR</span><strong id="finalScore">0</strong></div>
         <div class="stat-tile"><span>REKOR</span><strong id="finalBest">0</strong></div>
-        <div class="stat-tile"><span>SEVİYE</span><strong id="finalLevel">1</strong></div>
+        <div class="stat-tile"><span>BÖLÜM</span><strong id="finalLevel">1/10</strong></div>
         <div class="stat-tile"><span>EN İYİ KOMBO</span><strong id="finalCombo">0</strong></div>
       </div>
-      <button class="primary-btn" id="restartBtn" type="button">TEKRAR OYNA</button>
+      <button class="primary-btn" id="retryLevelBtn" type="button">BU BÖLÜMÜ TEKRARLA</button>
+      <button class="secondary-btn" id="restartBtn" type="button">BÖLÜM 1'DEN BAŞLA</button>
     </div>
   </div>
 
@@ -287,45 +373,26 @@
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-    // --- Yedek Prosedürel Dokular (WebP henüz eklenmemişse otomatik devreye girer) ---
+    // --- Yedek Prosedürel Dokular ---
     function createAsphaltCanvas() {
-      const size = 512;
-      const c = document.createElement("canvas");
+      const size = 512, c = document.createElement("canvas");
       c.width = size; c.height = size;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#2b2f36";
-      ctx.fillRect(0, 0, size, size);
-
+      ctx.fillStyle = "#2b2f36"; ctx.fillRect(0, 0, size, size);
       for (let i = 0; i < 6000; i++) {
         const x = Math.random() * size, y = Math.random() * size;
         const v = 38 + Math.floor(Math.random() * 58);
         ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
         ctx.fillRect(x, y, Math.random() > 0.85 ? 2 : 1, Math.random() > 0.85 ? 2 : 1);
       }
-
-      for (let i = 0; i < 12; i++) {
-        const x = Math.random() * size, y = Math.random() * size;
-        const rx = 28 + Math.random() * 68, ry = 22 + Math.random() * 52;
-        const g = ctx.createRadialGradient(x, y, 4, x, y, Math.max(rx, ry));
-        g.addColorStop(0, "rgba(18, 20, 24, 0.92)");
-        g.addColorStop(0.65, "rgba(22, 24, 29, 0.7)");
-        g.addColorStop(1, "rgba(43, 47, 54, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
-        ctx.fill();
-      }
       return c;
     }
 
     function createFacadeCanvas() {
-      const size = 512;
-      const c = document.createElement("canvas");
+      const size = 512, c = document.createElement("canvas");
       c.width = size; c.height = size;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#1d222c";
-      ctx.fillRect(0, 0, size, size);
-
+      ctx.fillStyle = "#1d222c"; ctx.fillRect(0, 0, size, size);
       const cw = size / 4, rh = size / 8;
       for (let r = 0; r < 8; r++) {
         for (let col = 0; col < 4; col++) {
@@ -337,50 +404,16 @@
           ctx.fillRect(x + 16, y + 16, cw - 32, rh - 28);
         }
       }
-      ctx.fillStyle = "#48f2ff";
-      ctx.fillRect(cw - 4, 24, 5, 170);
-      ctx.fillRect(cw * 3 - 4, 220, 5, 190);
-      ctx.fillStyle = "#ffbc58";
-      ctx.fillRect(cw * 2 - 4, 90, 4, 150);
       return c;
     }
 
     function createSkylineCanvas() {
-      const w = 1024, h = 440;
-      const c = document.createElement("canvas");
+      const w = 1024, h = 440, c = document.createElement("canvas");
       c.width = w; c.height = h;
       const ctx = c.getContext("2d");
-
       const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#070c17");
-      sky.addColorStop(0.55, "#15233c");
-      sky.addColorStop(1, "#070c18");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
-
-      for (let i = 0; i < 6; i++) {
-        const cx = (i / 5) * w, cy = 220 + Math.sin(i * 1.4) * 35;
-        const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 180);
-        g.addColorStop(0, i % 2 === 0 ? "rgba(0,185,220,0.14)" : "rgba(220,50,130,0.12)");
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-      }
-
-      for (let i = 0; i < 42; i++) {
-        const bw = 20 + Math.random() * 44, bh = 80 + Math.random() * 210;
-        const bx = i * 25 - 10, by = h - 45 - bh;
-        ctx.fillStyle = i % 2 === 0 ? "#0c1424" : "#111b2f";
-        ctx.fillRect(bx, by, bw, bh + 50);
-        for (let wy = by + 10; wy < h - 75; wy += 12) {
-          for (let wx = bx + 5; wx < bx + bw - 6; wx += 9) {
-            if (Math.random() > 0.78) {
-              ctx.fillStyle = Math.random() > 0.35 ? "rgba(80,230,255,0.45)" : "rgba(255,195,100,0.45)";
-              ctx.fillRect(wx, wy, 4, 3);
-            }
-          }
-        }
-      }
+      sky.addColorStop(0, "#070c17"); sky.addColorStop(0.55, "#15233c"); sky.addColorStop(1, "#070c18");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
       return c;
     }
 
@@ -396,72 +429,54 @@
 
     function deriveAsphaltMaps(image, anisotropy = 4) {
       try {
-        const w = Math.min(image.width || 512, 512);
-        const h = Math.min(image.height || 512, 512);
+        const w = Math.min(image.width || 512, 512), h = Math.min(image.height || 512, 512);
         const rc = document.createElement("canvas"); rc.width = w; rc.height = h;
         const rCtx = rc.getContext("2d", { willReadFrequently: true });
         rCtx.drawImage(image, 0, 0, w, h);
-
         const bc = document.createElement("canvas"); bc.width = w; bc.height = h;
         const bCtx = bc.getContext("2d", { willReadFrequently: true });
         const src = rCtx.getImageData(0, 0, w, h);
         const bump = bCtx.createImageData(w, h);
-
         for (let i = 0; i < src.data.length; i += 4) {
           const lum = 0.299 * src.data[i] + 0.587 * src.data[i + 1] + 0.114 * src.data[i + 2];
           const t = clamp((lum - 30) / 62, 0, 1);
           const rough = Math.round(24 + t * 196);
           src.data[i] = src.data[i + 1] = src.data[i + 2] = rough;
           const bp = Math.round(clamp(lum * 1.5, 0, 255));
-          bump.data[i] = bump.data[i + 1] = bump.data[i + 2] = bp;
-          bump.data[i + 3] = 255;
+          bump.data[i] = bump.data[i + 1] = bump.data[i + 2] = bp; bump.data[i + 3] = 255;
         }
-        rCtx.putImageData(src, 0, 0);
-        bCtx.putImageData(bump, 0, 0);
-
-        const roughnessMap = new THREE.CanvasTexture(rc);
-        const bumpMap = new THREE.CanvasTexture(bc);
+        rCtx.putImageData(src, 0, 0); bCtx.putImageData(bump, 0, 0);
+        const roughnessMap = new THREE.CanvasTexture(rc), bumpMap = new THREE.CanvasTexture(bc);
         [roughnessMap, bumpMap].forEach((t) => {
-          t.wrapS = THREE.MirroredRepeatWrapping;
-          t.wrapT = THREE.MirroredRepeatWrapping;
-          t.colorSpace = THREE.NoColorSpace;
-          t.anisotropy = anisotropy;
+          t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.MirroredRepeatWrapping;
+          t.colorSpace = THREE.NoColorSpace; t.anisotropy = anisotropy;
         });
         return { roughnessMap, bumpMap };
-      } catch (_) {
-        return { roughnessMap: null, bumpMap: null };
-      }
+      } catch (_) { return { roughnessMap: null, bumpMap: null }; }
     }
 
     function deriveFacadeEmissive(image) {
       try {
-        const w = Math.min(image.width || 512, 512);
-        const h = Math.min(image.height || 512, 512);
+        const w = Math.min(image.width || 512, 512), h = Math.min(image.height || 512, 512);
         const c = document.createElement("canvas"); c.width = w; c.height = h;
         const ctx = c.getContext("2d", { willReadFrequently: true });
         ctx.drawImage(image, 0, 0, w, h);
         const img = ctx.getImageData(0, 0, w, h);
         for (let i = 0; i < img.data.length; i += 4) {
           const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
-          const maxC = Math.max(r, g, b);
-          const sat = maxC - Math.min(r, g, b);
-          if (!((maxC > 102 && sat > 22) || maxC > 158)) {
-            img.data[i] = img.data[i + 1] = img.data[i + 2] = 0;
-          }
+          const maxC = Math.max(r, g, b), sat = maxC - Math.min(r, g, b);
+          if (!((maxC > 102 && sat > 22) || maxC > 158)) img.data[i] = img.data[i + 1] = img.data[i + 2] = 0;
         }
         ctx.putImageData(img, 0, 0);
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
         tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
-      } catch (_) {
-        return null;
-      }
+      } catch (_) { return null; }
     }
 
     async function buildAssets(renderer, anisotropy, roadLength) {
       const loader = new THREE.TextureLoader();
-
       const [asphaltRes, facadeRes, skylineRes] = await Promise.all([
         loadOptionalTexture(loader, "./assets/textures/asphalt.webp", createAsphaltCanvas),
         loadOptionalTexture(loader, "./assets/textures/facade.webp", createFacadeCanvas),
@@ -470,8 +485,7 @@
 
       const asphaltMap = asphaltRes.texture;
       asphaltMap.colorSpace = THREE.SRGBColorSpace;
-      asphaltMap.wrapS = THREE.MirroredRepeatWrapping;
-      asphaltMap.wrapT = THREE.MirroredRepeatWrapping;
+      asphaltMap.wrapS = THREE.MirroredRepeatWrapping; asphaltMap.wrapT = THREE.MirroredRepeatWrapping;
       asphaltMap.anisotropy = anisotropy;
 
       const { roughnessMap, bumpMap } = deriveAsphaltMaps(asphaltMap.image, anisotropy);
@@ -481,32 +495,21 @@
       roadTextures.forEach((t) => t.repeat.set(2, 14));
 
       const roadMaterial = new THREE.MeshStandardMaterial({
-        map: asphaltMap,
-        roughnessMap: roughnessMap || undefined,
-        bumpMap: bumpMap || undefined,
-        bumpScale: 0.04,
-        roughness: roughnessMap ? 1.0 : 0.42,
-        metalness: 0.1,
-        envMapIntensity: 1.7
+        map: asphaltMap, roughnessMap: roughnessMap || undefined, bumpMap: bumpMap || undefined,
+        bumpScale: 0.04, roughness: roughnessMap ? 1.0 : 0.42, metalness: 0.1, envMapIntensity: 1.7
       });
 
       const facadeMap = facadeRes.texture;
       facadeMap.colorSpace = THREE.SRGBColorSpace;
       facadeMap.wrapS = THREE.RepeatWrapping; facadeMap.wrapT = THREE.RepeatWrapping;
-      facadeMap.repeat.set(1, 3);
-      facadeMap.anisotropy = Math.min(anisotropy, 2);
+      facadeMap.repeat.set(1, 3); facadeMap.anisotropy = Math.min(anisotropy, 2);
 
       const emissiveMap = deriveFacadeEmissive(facadeMap.image);
       if (emissiveMap) emissiveMap.repeat.set(1, 3);
 
       const buildingMaterial = new THREE.MeshStandardMaterial({
-        map: facadeMap,
-        emissive: 0xffffff,
-        emissiveMap: emissiveMap || undefined,
-        emissiveIntensity: emissiveMap ? 1.5 : 0.0,
-        roughness: 0.62,
-        metalness: 0.38,
-        envMapIntensity: 1.15
+        map: facadeMap, emissive: 0xffffff, emissiveMap: emissiveMap || undefined,
+        emissiveIntensity: emissiveMap ? 1.5 : 0.0, roughness: 0.62, metalness: 0.38, envMapIntensity: 1.15
       });
 
       const skylineTex = skylineRes.texture;
@@ -537,39 +540,46 @@
       };
     }
 
-    // --- Oyun Sabitleri ---
+    // --- Oyun Sabitleri & 10 Bölüm Ayarları ---
     const QUALITY_PRESETS = {
       low: { label: "DÜŞÜK", maxDpr: 1.0, shadows: false, shadowSize: 512, rainCount: 70, rimLight: false },
       balanced: { label: "DENGELİ", maxDpr: 1.5, shadows: true, shadowSize: 1024, rainCount: 180, rimLight: true },
       high: { label: "YÜKSEK", maxDpr: 2.0, shadows: true, shadowSize: 1024, rainCount: 300, rimLight: true }
     };
 
-    const LEVEL_THEMES = [
-      { fog: 0x0b1326, accent: 0x00f5ff, laser: 0xff2a6d, speed: 18.0 },
-      { fog: 0x0c112a, accent: 0x33e6ff, laser: 0xff3b7f, speed: 19.8 },
-      { fog: 0x110e2a, accent: 0x9b5cff, laser: 0xff2e63, speed: 21.6 },
-      { fog: 0x180e28, accent: 0xff5fd2, laser: 0xff4d3b, speed: 23.4 },
-      { fog: 0x0d1b28, accent: 0x00ffaa, laser: 0xff2a6d, speed: 25.2 },
-      { fog: 0x18131d, accent: 0xffc857, laser: 0xff2f66, speed: 27.0 },
-      { fog: 0x0b152a, accent: 0x4cc9f0, laser: 0xff1e56, speed: 28.8 },
-      { fog: 0x1b0f22, accent: 0xff548f, laser: 0xff6b35, speed: 30.6 },
-      { fog: 0x0b1c24, accent: 0x52ffcf, laser: 0xff245b, speed: 32.3 },
-      { fog: 0x120a1c, accent: 0xffde59, laser: 0xff1c52, speed: 34.0 }
+    const LEVELS = [
+      { fog: 0x0b1326, accent: 0x00f5ff, laser: 0xff2a6d, speed: 18.0, distance: 180, gap: 1.48 },
+      { fog: 0x0c112a, accent: 0x33e6ff, laser: 0xff3b7f, speed: 19.6, distance: 220, gap: 1.38 },
+      { fog: 0x110e2a, accent: 0x9b5cff, laser: 0xff2e63, speed: 21.2, distance: 260, gap: 1.30 },
+      { fog: 0x180e28, accent: 0xff5fd2, laser: 0xff4d3b, speed: 22.8, distance: 300, gap: 1.22 },
+      { fog: 0x0d1b28, accent: 0x00ffaa, laser: 0xff2a6d, speed: 24.4, distance: 340, gap: 1.15 },
+      { fog: 0x18131d, accent: 0xffc857, laser: 0xff2f66, speed: 26.0, distance: 380, gap: 1.08 },
+      { fog: 0x0b152a, accent: 0x4cc9f0, laser: 0xff1e56, speed: 27.6, distance: 420, gap: 1.02 },
+      { fog: 0x1b0f22, accent: 0xff548f, laser: 0xff6b35, speed: 29.2, distance: 460, gap: 0.96 },
+      { fog: 0x0b1c24, accent: 0x52ffcf, laser: 0xff245b, speed: 30.8, distance: 500, gap: 0.90 },
+      { fog: 0x120a1c, accent: 0xffde59, laser: 0xff1c52, speed: 32.5, distance: 550, gap: 0.85 }
     ];
 
     const ROAD_LENGTH = 140, ROAD_CENTER_Z = -52;
     const GRAVITY = 36, JUMP_VELOCITY = 14.5, SLIDE_MIN_DURATION = 0.52;
-    const LEVEL_SCORE_STEP = 160, MAX_LEVEL = 10;
 
     // --- DOM ---
     const canvas = document.getElementById("gameCanvas");
     const loadingBadge = document.getElementById("loadingBadge");
     const startOverlay = document.getElementById("startOverlay");
     const pauseOverlay = document.getElementById("pauseOverlay");
+    const levelClearOverlay = document.getElementById("levelClearOverlay");
+    const victoryOverlay = document.getElementById("victoryOverlay");
     const gameOverOverlay = document.getElementById("gameOverOverlay");
     const controlsEl = document.getElementById("controls");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressDist = document.getElementById("progressDist");
+    const progressFill = document.getElementById("progressFill");
     const startBtn = document.getElementById("startBtn");
     const resumeBtn = document.getElementById("resumeBtn");
+    const nextLevelBtn = document.getElementById("nextLevelBtn");
+    const victoryRestartBtn = document.getElementById("victoryRestartBtn");
+    const retryLevelBtn = document.getElementById("retryLevelBtn");
     const restartBtn = document.getElementById("restartBtn");
     const pauseBtn = document.getElementById("pauseBtn");
     const qualityCycleBtn = document.getElementById("qualityCycleBtn");
@@ -582,6 +592,12 @@
     const hudShield = document.getElementById("hudShield");
     const hudSpeed = document.getElementById("hudSpeed");
     const hudStats = document.getElementById("hudStats");
+    const clearTitle = document.getElementById("clearTitle");
+    const clearSub = document.getElementById("clearSub");
+    const clearScore = document.getElementById("clearScore");
+    const clearCombo = document.getElementById("clearCombo");
+    const vicScore = document.getElementById("vicScore");
+    const vicBest = document.getElementById("vicBest");
     const finalScore = document.getElementById("finalScore");
     const finalBest = document.getElementById("finalBest");
     const finalLevel = document.getElementById("finalLevel");
@@ -589,18 +605,20 @@
 
     // --- Durum ---
     let currentPresetKey = "balanced", mode = "menu", contextLost = false;
-    let score = 0, bestScore = Number(localStorage.getItem("neon_v2_best") || 0);
-    let level = 1, speed = LEVEL_THEMES[0].speed;
+    let score = 0, levelStartScore = 0;
+    let bestScore = Number(localStorage.getItem("neon_v2_best") || 0);
+    let level = 1, distance = 0, speed = LEVELS[0].speed;
+    let finishSpawned = false;
     let combo = 0, multiplier = 1, comboTimer = 0, bestCombo = 0;
     let hasShield = false, invulnTimer = 0, shakeTimer = 0;
     let playerY = 0, velocityY = 0, slideTimer = 0, slideHeld = false;
-    let runCycle = 0, spawnTimer = 1.6, orbTimer = 7.0, splashTimer = 0;
+    let runCycle = 0, spawnTimer = 1.4, orbTimer = 6.5, splashTimer = 0;
     let lastTime = performance.now(), fpsFrames = 0, fpsAccum = 0, currentFps = 0;
 
-    const currentFogColor = new THREE.Color(LEVEL_THEMES[0].fog);
-    const targetFogColor = new THREE.Color(LEVEL_THEMES[0].fog);
-    const currentAccentColor = new THREE.Color(LEVEL_THEMES[0].accent);
-    const targetAccentColor = new THREE.Color(LEVEL_THEMES[0].accent);
+    const currentFogColor = new THREE.Color(LEVELS[0].fog);
+    const targetFogColor = new THREE.Color(LEVELS[0].fog);
+    const currentAccentColor = new THREE.Color(LEVELS[0].accent);
+    const targetAccentColor = new THREE.Color(LEVELS[0].accent);
 
     function safeVibrate(pattern) {
       try { if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(pattern); } catch (_) {}
@@ -680,10 +698,56 @@
         new THREE.CircleGeometry(0.72, 18),
         new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.48, depthWrite: false })
       );
-      blobShadow.rotation.x = -Math.PI / 2;
-      blobShadow.position.set(0, 0.02, 0);
+      blobShadow.rotation.x = -Math.PI / 2; blobShadow.position.set(0, 0.02, 0);
 
       return { root, bodyPivot, leftArm, rightArm, leftLeg, rightLeg, scarfA, scarfB, shieldGroup, shieldWire, shieldShell, glowMat, blobShadow };
+    }
+
+    function createFinishGate() {
+      const g = new THREE.Group();
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x1e2b2b, roughness: 0.35, metalness: 0.78 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0x00ffaa });
+
+      const lp = new THREE.Mesh(new THREE.BoxGeometry(0.95, 7.6, 0.95), postMat);
+      lp.position.set(-5.4, 3.8, 0);
+      const rp = lp.clone(); rp.position.x = 5.4;
+
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(11.8, 1.15, 1.2), postMat);
+      beam.position.set(0, 7.2, 0);
+      const neonTop = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.25, 1.3), glowMat);
+      neonTop.position.set(0, 6.75, 0);
+      const neonLeft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.8, 1.05), glowMat);
+      neonLeft.position.set(-4.85, 3.4, 0);
+      const neonRight = neonLeft.clone(); neonRight.position.x = 4.85;
+
+      // Dama desenli bitiş çizgisi (yere serili)
+      const checkerC = document.createElement("canvas");
+      checkerC.width = 256; checkerC.height = 64;
+      const ctx = checkerC.getContext("2d");
+      for (let y = 0; y < 2; y++) {
+        for (let x = 0; x < 8; x++) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? "#00ffaa" : "#0b1326";
+          ctx.fillRect(x * 32, y * 32, 32, 32);
+        }
+      }
+      const lineTex = new THREE.CanvasTexture(checkerC);
+      lineTex.colorSpace = THREE.SRGBColorSpace;
+      const finishLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(10.8, 2.2),
+        new THREE.MeshBasicMaterial({ map: lineTex })
+      );
+      finishLine.rotation.x = -Math.PI / 2; finishLine.position.set(0, 0.03, 0);
+
+      // Yarı saydam yeşil enerji perdesi
+      const portal = new THREE.Mesh(
+        new THREE.PlaneGeometry(9.6, 6.6),
+        new THREE.MeshBasicMaterial({ color: 0x00ffaa, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+      );
+      portal.position.set(0, 3.3, 0);
+
+      g.add(lp, rp, beam, neonTop, neonLeft, neonRight, finishLine, portal);
+      g.visible = false;
+      return g;
     }
 
     function createLowBarrier(laserMat, metalMat) {
@@ -723,8 +787,8 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(LEVEL_THEMES[0].fog);
-      scene.fog = new THREE.FogExp2(LEVEL_THEMES[0].fog, 0.015);
+      scene.background = new THREE.Color(LEVELS[0].fog);
+      scene.fog = new THREE.FogExp2(LEVELS[0].fog, 0.015);
 
       const camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.1, 220);
       camera.position.set(0, 3.65, 7.6);
@@ -732,8 +796,7 @@
 
       scene.add(new THREE.HemisphereLight(0x5b7dff, 0x160a22, 0.9));
       const keyLight = new THREE.DirectionalLight(0xeef6ff, 2.2);
-      keyLight.position.set(10, 18, 12);
-      keyLight.target.position.set(0, 0, -2);
+      keyLight.position.set(10, 18, 12); keyLight.target.position.set(0, 0, -2);
       keyLight.shadow.camera.near = 2; keyLight.shadow.camera.far = 52;
       keyLight.shadow.camera.left = -13; keyLight.shadow.camera.right = 13;
       keyLight.shadow.camera.top = 16; keyLight.shadow.camera.bottom = -14;
@@ -750,22 +813,18 @@
       scene.add(assets.backdropMesh);
 
       const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.4, ROAD_LENGTH), assets.roadMaterial);
-      roadMesh.rotation.x = -Math.PI / 2;
-      roadMesh.position.set(0, 0, ROAD_CENTER_Z);
-      roadMesh.receiveShadow = true;
-      scene.add(roadMesh);
+      roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.set(0, 0, ROAD_CENTER_Z);
+      roadMesh.receiveShadow = true; scene.add(roadMesh);
 
       const barrierMat = new THREE.MeshStandardMaterial({ color: 0x262d3a, roughness: 0.72, metalness: 0.25 });
       const railGeo = new THREE.BoxGeometry(0.65, 1.05, ROAD_LENGTH);
       const lRail = new THREE.Mesh(railGeo, barrierMat); lRail.position.set(-6.0, 0.52, ROAD_CENTER_Z);
-      const rRail = lRail.clone(); rRail.position.x = 6.0;
-      scene.add(lRail, rRail);
+      const rRail = lRail.clone(); rRail.position.x = 6.0; scene.add(lRail, rRail);
 
-      const accentBarMat = new THREE.MeshBasicMaterial({ color: LEVEL_THEMES[0].accent });
+      const accentBarMat = new THREE.MeshBasicMaterial({ color: LEVELS[0].accent });
       const sideNeonGeo = new THREE.BoxGeometry(0.12, 0.12, ROAD_LENGTH);
       const lNeon = new THREE.Mesh(sideNeonGeo, accentBarMat); lNeon.position.set(-5.6, 0.92, ROAD_CENTER_Z);
-      const rNeon = lNeon.clone(); rNeon.position.x = 5.6;
-      scene.add(lNeon, rNeon);
+      const rNeon = lNeon.clone(); rNeon.position.x = 5.6; scene.add(lNeon, rNeon);
 
       const dashCount = 16, dashSpacing = 9.0;
       const dashMat = new THREE.MeshBasicMaterial({ color: 0xdbe6f5, transparent: true, opacity: 0.72 });
@@ -810,10 +869,13 @@
         scene.add(arch); arches.push(arch);
       }
 
+      const finishGate = createFinishGate();
+      scene.add(finishGate);
+
       const ninja = createCyberNinja();
       scene.add(ninja.root, ninja.blobShadow);
 
-      const laserMat = new THREE.MeshBasicMaterial({ color: LEVEL_THEMES[0].laser });
+      const laserMat = new THREE.MeshBasicMaterial({ color: LEVELS[0].laser });
       const obsMetalMat = new THREE.MeshStandardMaterial({ color: 0x2a313e, roughness: 0.45, metalness: 0.72 });
       const obstaclePool = [];
       for (let i = 0; i < 5; i++) {
@@ -829,7 +891,7 @@
       orbGroup.add(orbCore, orbRing); orbGroup.visible = false; scene.add(orbGroup);
       let orbActive = false;
 
-      const MAX_PARTICLES = 40;
+      const MAX_PARTICLES = 45;
       const pGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
       const particles = [];
       let particleCursor = 0;
@@ -848,8 +910,7 @@
           p.vx = (Math.random() - 0.5) * spread;
           p.vy = 1.6 + Math.random() * 4.2;
           p.vz = (Math.random() - 0.2) * spread;
-          p.maxLife = 0.28 + Math.random() * 0.22;
-          p.life = p.maxLife;
+          p.maxLife = 0.28 + Math.random() * 0.26; p.life = p.maxLife;
         }
       }
 
@@ -925,7 +986,10 @@
       window.addEventListener("keydown", (e) => {
         if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
           e.preventDefault();
-          if (mode === "menu" || mode === "gameover") startGame(); else triggerJump();
+          if (mode === "menu" || mode === "gameover") startLevel(level, false);
+          else if (mode === "clear") startLevel(level + 1, true);
+          else if (mode === "victory") startLevel(1, false);
+          else triggerJump();
         } else if (e.code === "ArrowDown" || e.code === "KeyS") {
           e.preventDefault(); triggerSlideStart();
         } else if (e.code === "KeyP" || e.code === "Escape") {
@@ -935,51 +999,104 @@
       window.addEventListener("keyup", (e) => { if (e.code === "ArrowDown" || e.code === "KeyS") triggerSlideEnd(); });
 
       function updateHud() {
-        hudLevel.textContent = String(level);
+        const cfg = LEVELS[level - 1];
+        hudLevel.textContent = `${level}/${LEVELS.length}`;
         hudScore.textContent = String(Math.floor(score));
         hudCombo.textContent = combo > 0 ? `x${multiplier} (${combo})` : "x1";
         hudCombo.className = multiplier >= 3 ? "combo-hot" : "";
         hudShield.textContent = hasShield ? "KALKAN: HAZIR" : `KALKAN: ${combo % 10}/10`;
         hudShield.className = hasShield ? "shield-on" : "";
         hudSpeed.textContent = `${speed.toFixed(1)} m/s`;
+
+        const shownDist = Math.min(Math.floor(distance), cfg.distance);
+        progressDist.textContent = `${shownDist} / ${cfg.distance} m`;
+        progressFill.style.width = `${clamp((distance / cfg.distance) * 100, 0, 100)}%`;
       }
 
-      function resetRun() {
-        score = 0; level = 1; speed = LEVEL_THEMES[0].speed;
-        combo = 0; multiplier = 1; comboTimer = 0; bestCombo = 0;
+      function hideAllOverlays() {
+        startOverlay.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        levelClearOverlay.classList.add("hidden");
+        victoryOverlay.classList.add("hidden");
+        gameOverOverlay.classList.add("hidden");
+      }
+
+      function startLevel(lvl, keepScore) {
+        level = clamp(lvl, 1, LEVELS.length);
+        const cfg = LEVELS[level - 1];
+        if (!keepScore) {
+          score = lvl === 1 ? 0 : levelStartScore;
+          bestCombo = 0;
+        }
+        levelStartScore = Math.floor(score);
+        distance = 0; speed = cfg.speed; finishSpawned = false; finishGate.visible = false;
+        combo = 0; multiplier = 1; comboTimer = 0;
         hasShield = false; invulnTimer = 0; shakeTimer = 0;
         playerY = 0; velocityY = 0; slideTimer = 0; slideHeld = false;
-        spawnTimer = 1.4; orbTimer = 6.5;
+        spawnTimer = 1.25; orbTimer = 6.5;
+
         ninja.root.position.set(0, 0, 0); ninja.root.visible = true; ninja.shieldGroup.visible = false;
         for (const o of obstaclePool) { o.active = false; o.passed = false; o.group.visible = false; }
         orbActive = false; orbGroup.visible = false;
         for (const p of particles) { p.active = false; p.mesh.visible = false; }
-        targetFogColor.setHex(LEVEL_THEMES[0].fog);
-        targetAccentColor.setHex(LEVEL_THEMES[0].accent);
-        laserMat.color.setHex(LEVEL_THEMES[0].laser);
-        updateHud();
-      }
 
-      function startGame() {
-        resetRun(); mode = "playing";
-        startOverlay.classList.add("hidden"); pauseOverlay.classList.add("hidden"); gameOverOverlay.classList.add("hidden");
-        controlsEl.classList.add("active"); pauseBtn.textContent = "DURAKLAT";
+        targetFogColor.setHex(cfg.fog);
+        targetAccentColor.setHex(cfg.accent);
+        laserMat.color.setHex(cfg.laser);
+
+        hideAllOverlays();
+        mode = "playing";
+        controlsEl.classList.add("active");
+        progressWrap.classList.add("active");
+        pauseBtn.textContent = "DURAKLAT";
+        updateHud();
         lastTime = performance.now();
       }
+
       function pauseGame() {
         if (mode !== "playing") return;
-        mode = "paused"; pauseOverlay.classList.remove("hidden"); controlsEl.classList.remove("active"); pauseBtn.textContent = "DEVAM";
+        mode = "paused"; pauseOverlay.classList.remove("hidden");
+        controlsEl.classList.remove("active"); pauseBtn.textContent = "DEVAM";
       }
       function resumeGame() {
         if (mode !== "paused") return;
-        mode = "playing"; pauseOverlay.classList.add("hidden"); controlsEl.classList.add("active"); pauseBtn.textContent = "DURAKLAT";
+        mode = "playing"; pauseOverlay.classList.add("hidden");
+        controlsEl.classList.add("active"); pauseBtn.textContent = "DURAKLAT";
         lastTime = performance.now();
       }
-      function triggerGameOver() {
-        mode = "gameover"; controlsEl.classList.remove("active"); safeVibrate([90, 40, 120]);
+
+      function triggerLevelComplete() {
+        controlsEl.classList.remove("active");
+        progressWrap.classList.remove("active");
+        score += 100 * level;
         if (score > bestScore) { bestScore = Math.floor(score); localStorage.setItem("neon_v2_best", String(bestScore)); }
-        finalScore.textContent = String(Math.floor(score)); finalBest.textContent = String(bestScore);
-        finalLevel.textContent = String(level); finalCombo.textContent = String(bestCombo);
+        spawnBurst(0, 1.5, 0, 0x00ffaa, 28, 7.2);
+        safeVibrate([30, 40, 60]);
+
+        if (level >= LEVELS.length) {
+          mode = "victory";
+          vicScore.textContent = String(Math.floor(score));
+          vicBest.textContent = String(bestScore);
+          victoryOverlay.classList.remove("hidden");
+        } else {
+          mode = "clear";
+          clearTitle.textContent = `BÖLÜM ${level} BİTTİ!`;
+          clearSub.textContent = `Sıradaki bölüm: ${LEVELS[level].distance} m parkur, daha yüksek hız.`;
+          clearScore.textContent = String(Math.floor(score));
+          clearCombo.textContent = String(bestCombo);
+          nextLevelBtn.textContent = `BÖLÜM ${level + 1}'E GEÇ`;
+          levelClearOverlay.classList.remove("hidden");
+        }
+      }
+
+      function triggerGameOver() {
+        mode = "gameover"; controlsEl.classList.remove("active"); progressWrap.classList.remove("active");
+        safeVibrate([90, 40, 120]);
+        if (score > bestScore) { bestScore = Math.floor(score); localStorage.setItem("neon_v2_best", String(bestScore)); }
+        finalScore.textContent = String(Math.floor(score));
+        finalBest.textContent = String(bestScore);
+        finalLevel.textContent = `${level}/${LEVELS.length}`;
+        finalCombo.textContent = String(bestCombo);
         gameOverOverlay.classList.remove("hidden");
       }
 
@@ -995,8 +1112,11 @@
         spawnBurst(0, 1.0, 0, 0x00ffaa, 14, 5.5); safeVibrate([20, 30, 35]);
       }
 
-      startBtn.addEventListener("click", startGame);
-      restartBtn.addEventListener("click", startGame);
+      startBtn.addEventListener("click", () => startLevel(1, false));
+      nextLevelBtn.addEventListener("click", () => startLevel(level + 1, true));
+      victoryRestartBtn.addEventListener("click", () => startLevel(1, false));
+      retryLevelBtn.addEventListener("click", () => startLevel(level, false));
+      restartBtn.addEventListener("click", () => startLevel(1, false));
       resumeBtn.addEventListener("click", resumeGame);
       pauseBtn.addEventListener("click", () => (mode === "playing" ? pauseGame() : resumeGame()));
       qualityCycleBtn.addEventListener("click", () => {
@@ -1035,7 +1155,7 @@
 
         if (mode === "paused") { renderer.render(scene, camera); return; }
 
-        const activeSpeed = mode === "playing" ? speed : 7.5;
+        const activeSpeed = mode === "playing" ? speed : 6.5;
         assets.scrollRoad(activeSpeed, dt);
 
         for (let i = 0; i < dashes.length; i++) {
@@ -1070,19 +1190,28 @@
         currentAccentColor.lerp(targetAccentColor, dt * 1.8);
         accentBarMat.color.copy(currentAccentColor);
         ninja.glowMat.emissive.copy(currentAccentColor); ninja.glowMat.color.copy(currentAccentColor);
-        ninjaRimLight.color.setHex(hasShield ? 0x00ffaa : LEVEL_THEMES[level - 1].accent);
+        ninjaRimLight.color.setHex(hasShield ? 0x00ffaa : LEVELS[level - 1].accent);
 
         if (mode === "playing") {
+          const cfg = LEVELS[level - 1];
+          distance += activeSpeed * dt;
           score += activeSpeed * dt * 0.32;
-          const newLevel = Math.min(MAX_LEVEL, 1 + Math.floor(score / LEVEL_SCORE_STEP));
-          if (newLevel !== level) {
-            level = newLevel;
-            const theme = LEVEL_THEMES[level - 1];
-            targetFogColor.setHex(theme.fog); targetAccentColor.setHex(theme.accent);
-            laserMat.color.setHex(theme.laser);
-            if (combo > 0) comboTimer = 5.5;
+
+          const remaining = cfg.distance - distance;
+
+          // Finiş kapısını 108 metre kala sahneye çıkar ve yeni engel spawn etme
+          if (!finishSpawned && remaining <= 108) {
+            finishSpawned = true;
+            finishGate.visible = true;
+            finishGate.position.set(0, 0, -remaining);
           }
-          speed += (LEVEL_THEMES[level - 1].speed - speed) * Math.min(dt * 1.2, 1);
+          if (finishSpawned) {
+            finishGate.position.z = -(cfg.distance - distance);
+            if (distance >= cfg.distance) {
+              triggerLevelComplete();
+              return;
+            }
+          }
 
           if (combo > 0) {
             comboTimer -= dt;
@@ -1099,14 +1228,17 @@
           if (playerY <= 0) { playerY = 0; velocityY = 0; }
           if (slideTimer > 0 && !slideHeld) slideTimer = Math.max(0, slideTimer - dt);
 
-          spawnTimer -= dt;
-          if (spawnTimer <= 0) {
-            spawnObstacle();
-            spawnTimer = Math.max(0.84, 1.48 - (level - 1) * 0.065) + Math.random() * 0.38;
+          // Finişe 115 metreden az kala yeni engel çıkarma
+          if (!finishSpawned && remaining > 115) {
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+              spawnObstacle();
+              spawnTimer = cfg.gap + Math.random() * 0.36;
+            }
           }
 
           orbTimer -= dt;
-          if (orbTimer <= 0 && !orbActive) {
+          if (!finishSpawned && orbTimer <= 0 && !orbActive) {
             orbActive = true; orbGroup.visible = true;
             orbGroup.position.set(0, 1.08, -98); orbTimer = 9 + Math.random() * 5;
           }
