@@ -1,0 +1,25 @@
+{
+  "name": "NEON KAÇIŞ",
+  "short_name": "NEON KAÇIŞ",
+  "id": "neon-kacis-pwa",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070514",
+  "theme_color": "#070514",
+  "orientation": "portrait",
+  "description": "10 bölümlük siber ninja engelli koşu ve kaçış oyunu.",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
